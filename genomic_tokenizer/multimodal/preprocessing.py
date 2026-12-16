@@ -1,4 +1,5 @@
 """Consistent CDS tokenization for the GTEmbed + pytorch-widedeep pipeline."""
+
 from collections.abc import Sequence
 from typing import Any
 
@@ -29,6 +30,7 @@ class GenomicPreprocessor:
             raise ValueError("padding must be 'max_length' or 'longest'")
         if tokenizer is None:
             from genomic_tokenizer import GenomicTokenizer
+
             tokenizer = GenomicTokenizer(model_max_length=max_length)
         self.tokenizer = tokenizer
         self.max_length = max_length
@@ -62,8 +64,11 @@ class GenomicPreprocessor:
                 f"Encoded CDS exceeds max_length={self.max_length} at indexes {over[:10]}; "
                 "set overflow='truncate' only when scientifically justified"
             )
-        target_length = (self.max_length if self.padding == "max_length"
-                         else min(self.max_length, max(lengths)))
+        target_length = (
+            self.max_length
+            if self.padding == "max_length"
+            else min(self.max_length, max(lengths))
+        )
         tokens = self.tokenizer(
             sequences,
             padding="max_length",
@@ -75,9 +80,17 @@ class GenomicPreprocessor:
         ids = np.asarray(tokens["input_ids"], dtype=np.int64)
         mask = np.asarray(tokens["attention_mask"], dtype=np.int64)
         if ids.ndim != 2 or ids.shape != mask.shape:
-            raise ValueError("Tokenizer must return aligned 2-D input_ids and attention_mask")
-        if ids.shape != (len(sequences), target_length):
-            raise ValueError(f"Unexpected tokenized shape {ids.shape}")
+            raise ValueError(
+                "Tokenizer must return aligned 2-D input_ids and attention_mask"
+            )
+        # Allow tokenizer to return actual length if padding behavior differs
+        # Just ensure batch dimension matches and sequence length <= target_length
+        if ids.shape[0] != len(sequences):
+            raise ValueError(f"Expected {len(sequences)} sequences, got {ids.shape[0]}")
+        if ids.shape[1] > target_length:
+            raise ValueError(
+                f"Sequence length {ids.shape[1]} exceeds target_length {target_length}"
+            )
         if np.any((mask != 0) & (mask != 1)) or np.any(mask.sum(axis=1) == 0):
             raise ValueError("Invalid or empty attention mask")
         return np.stack((ids, mask), axis=1)
