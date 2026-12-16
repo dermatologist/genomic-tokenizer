@@ -3,6 +3,7 @@
 X_text is one integer array with shape (batch, 2, sequence_length):
 channel 0 = input_ids, channel 1 = attention_mask. Both are required.
 """
+
 from collections.abc import Mapping
 
 import torch
@@ -16,18 +17,25 @@ class GTEmbedWideDeepAdapter(nn.Module):
     Frozen encoders stay in eval mode through `Trainer.fit()` calls.
     """
 
-    def __init__(self, encoder: nn.Module, *, output_dim: int = 128, freeze: bool = True):
+    def __init__(
+        self, encoder: nn.Module, *, output_dim: int = 128, freeze: bool = True
+    ):
         super().__init__()
         if not isinstance(encoder, nn.Module):
             raise TypeError("encoder must be a torch.nn.Module")
         if not isinstance(output_dim, int) or output_dim < 1:
             raise ValueError("output_dim must be a positive integer")
         self.encoder = encoder
-        self.output_dim = output_dim
+        self._output_dim = output_dim
         self.frozen = bool(freeze)
         if self.frozen:
             self.encoder.requires_grad_(False)
             self.encoder.eval()
+
+    @property
+    def output_dim(self) -> int:
+        """Output dimension required by pytorch-widedeep for component composition."""
+        return self._output_dim
 
     def train(self, mode: bool = True):
         super().train(mode)
