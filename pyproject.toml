@@ -12,6 +12,7 @@ widedeep = [
     "torch>=2.0.0",
     "huggingface-hub>=0.16.0",
     "pytorch-widedeep>=1.2.0",
+    "opencv-python-headless>=4.0.0",
 ]
 
 [build-system]
