@@ -86,7 +86,7 @@ loader = GTEmbedLoader(
     repo_id="beapen/genomic-cds-embedding-dim128-v1",
     revision="main",  # Pin to specific commit for production
     trust_remote_code=True,  # Only after reviewing remote code
-    device="cpu"  # or "cuda"
+    device="cpu",  # or "cuda"
 )
 tokenizer, encoder = loader.load()
 
@@ -96,10 +96,12 @@ cds_sequences = ["ATGGCCATTGTAATGGGCCGCTGAAAGGGTGCCCGATAG"] * 100  # Your CDS da
 X_text = preprocessor.transform(cds_sequences)
 
 # 3. Prepare tabular features
-df = pd.DataFrame({
-    "age": np.random.uniform(20, 80, 100),
-    "variant_score": np.random.uniform(0, 1, 100),
-})
+df = pd.DataFrame(
+    {
+        "age": np.random.uniform(20, 80, 100),
+        "variant_score": np.random.uniform(0, 1, 100),
+    }
+)
 tab_pp = TabPreprocessor(continuous_cols=["age", "variant_score"])
 X_tab = tab_pp.fit_transform(df)
 
@@ -107,14 +109,14 @@ X_tab = tab_pp.fit_transform(df)
 tab_model = TabMlp(
     column_idx=tab_pp.column_idx,
     continuous_cols=tab_pp.continuous_cols,
-    mlp_hidden_dims=[64, 32]
+    mlp_hidden_dims=[64, 32],
 )
 
 model = WideDeep(
     deeptabular=tab_model,
     deeptext=loader.as_adapter(freeze=True, output_dim=128),
     head_hidden_dims=[64, 32],
-    pred_dim=1
+    pred_dim=1,
 )
 
 # 5. Train
@@ -427,19 +429,19 @@ tokenizer, model = loader.load()
 adapter = loader.as_adapter(freeze=True, output_dim=128)
 
 preprocessor = GenomicPreprocessor(tokenizer, max_length=64)
-cds_sequences = ['ATGGCCATTGTAATGGGCCGCTGAAAGGGTGCCCGATAG'] * 50
+cds_sequences = ["ATGGCCATTGTAATGGGCCGCTGAAAGGGTGCCCGATAG"] * 50
 y = np.random.randint(0, 2, 50)
 
 X_genomic = preprocessor.transform(cds_sequences)
-print(f'Genomic features shape: {X_genomic.shape}')  # (50, 2, 11)
+print(f"Genomic features shape: {X_genomic.shape}")  # (50, 2, 11)
 
 model_wd = WideDeep(deeptext=adapter, head_hidden_dims=[32], pred_dim=1)
-trainer = Trainer(model_wd, objective='binary')
+trainer = Trainer(model_wd, objective="binary")
 trainer.fit(X_text=X_genomic, target=y, n_epochs=2, batch_size=16, verbose=0)
 
 predictions = trainer.predict(X_text=X_genomic)
-print(f'Predictions shape: {predictions.shape}')  # (50,)
-print('SUCCESS: Integration works as expected!')
+print(f"Predictions shape: {predictions.shape}")  # (50,)
+print("SUCCESS: Integration works as expected!")
 ```
 
 ---

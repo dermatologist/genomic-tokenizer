@@ -1,8 +1,5 @@
 """Focused unit tests; no network access needed."""
 
-from unittest.mock import Mock
-
-import numpy as np
 import pytest
 
 torch = pytest.importorskip("torch")

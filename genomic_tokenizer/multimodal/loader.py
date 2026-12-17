@@ -6,7 +6,7 @@ trusted by the caller. Pin a revision for repeatable experiments.
 """
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
 import torch
 
@@ -28,13 +28,13 @@ class GTEmbedLoader:
     """
 
     repo_id: str = DEFAULT_REPO
-    revision: Optional[str] = None
+    revision: str | None = None
     trust_remote_code: bool = True
     device: str = "cpu"
 
     def __post_init__(self) -> None:
-        self.model: Optional[torch.nn.Module] = None
-        self.tokenizer: Optional[Any] = None
+        self.model: torch.nn.Module | None = None
+        self.tokenizer: Any | None = None
 
     def load(self) -> tuple[Any, torch.nn.Module]:
         """Download or load from HF cache; use only with vetted remote code."""

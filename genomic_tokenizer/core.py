@@ -27,7 +27,6 @@ masking loss as needed downstream.
 import json
 import os
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Union
 
 from transformers.tokenization_utils import PreTrainedTokenizer
 
@@ -179,7 +178,7 @@ class GenomicTokenizer(PreTrainedTokenizer):
         self.model_max_length = model_max_length
         self.introns = introns
         bos_token = AddedToken("[BOS]", lstrip=False, rstrip=False)
-        eos_token = AddedToken("[SEP]", lstrip=False, rstrip=False)
+        AddedToken("[SEP]", lstrip=False, rstrip=False)
         sep_token = AddedToken("[SEP]", lstrip=False, rstrip=False)
         cls_token = AddedToken("[CLS]", lstrip=False, rstrip=False)
         pad_token = AddedToken("[PAD]", lstrip=False, rstrip=False)
@@ -202,7 +201,7 @@ class GenomicTokenizer(PreTrainedTokenizer):
         )
 
         self.characters = {}
-        for i in self.codons.keys():
+        for i in self.codons:
             for codon in self.codons[i]:
                 self._vocab_str_to_int[codon] = i
                 self.characters[codon] = i
@@ -210,9 +209,17 @@ class GenomicTokenizer(PreTrainedTokenizer):
         self._vocab_int_to_str = {v: k for k, v in self._vocab_str_to_int.items()}
 
         # Hugging Face compatibility: added tokens handling
-        self._added_tokens_encoder: Dict[str, int] = {}
-        self._added_tokens_decoder: Dict[int, AddedToken] = {}
-        special_token_names = ["[CLS]", "[SEP]", "[BOS]", "[MASK]", "[PAD]", "[RESERVED]", "[UNK]"]
+        self._added_tokens_encoder: dict[str, int] = {}
+        self._added_tokens_decoder: dict[int, AddedToken] = {}
+        special_token_names = [
+            "[CLS]",
+            "[SEP]",
+            "[BOS]",
+            "[MASK]",
+            "[PAD]",
+            "[RESERVED]",
+            "[UNK]",
+        ]
         for token, idx in self._vocab_str_to_int.items():
             if token in special_token_names:
                 self._added_tokens_encoder[token] = idx
@@ -224,8 +231,8 @@ class GenomicTokenizer(PreTrainedTokenizer):
     def save_vocabulary(
         self,
         save_directory: str,
-        filename_prefix: Optional[str] = None,
-    ) -> Tuple[str, ...]:
+        filename_prefix: str | None = None,
+    ) -> tuple[str, ...]:
         """Save vocabulary to a directory.
 
         Args:
@@ -246,7 +253,7 @@ class GenomicTokenizer(PreTrainedTokenizer):
 
         return (str(vocab_file),)
 
-    def _tokenize(self, text: str) -> List[str]:  # type: ignore[override]
+    def _tokenize(self, text: str) -> list[str]:  # type: ignore[override]
         """Convert raw DNA text (optionally FASTA) into codon tokens.
 
         Processing steps:
@@ -378,10 +385,10 @@ class GenomicTokenizer(PreTrainedTokenizer):
 
     def get_special_tokens_mask(
         self,
-        token_ids_0: List[int],
-        token_ids_1: Optional[List[int]] = None,
+        token_ids_0: list[int],
+        token_ids_1: list[int] | None = None,
         already_has_special_tokens: bool = False,
-    ) -> List[int]:
+    ) -> list[int]:
         """Create mask marking special tokens with 1.
 
         Args:
@@ -406,8 +413,8 @@ class GenomicTokenizer(PreTrainedTokenizer):
         return result
 
     def create_token_type_ids_from_sequences(
-        self, token_ids_0: List[int], token_ids_1: Optional[List[int]] = None
-    ) -> List[int]:  # type: ignore[override]
+        self, token_ids_0: list[int], token_ids_1: list[int] | None = None
+    ) -> list[int]:  # type: ignore[override]
         """Return token type (segment) ids aligned to input sequences.
 
         The first (or only) segment receives id 0; the second (if any)
@@ -423,13 +430,13 @@ class GenomicTokenizer(PreTrainedTokenizer):
         sep = [self.sep_token_id]
         # cls = [self.cls_token_id]
 
-        #! result = len(cls + token_ids_0 + sep) * [0]
+        # result = len(cls + token_ids_0 + sep) * [0]
         result = len(token_ids_0 + sep) * [0]
         if token_ids_1 is not None:
             result += len(token_ids_1 + sep) * [1]
         return result
 
-    def get_config(self) -> Dict:
+    def get_config(self) -> dict:
         """Return a serializable configuration dictionary.
 
         Returns:
@@ -449,7 +456,7 @@ class GenomicTokenizer(PreTrainedTokenizer):
         _config["codons"] = self.characters
         return _config
 
-    def get_vocab(self) -> Dict[str, int]:
+    def get_vocab(self) -> dict[str, int]:
         """Return the string token to integer id mapping.
 
         Returns:
@@ -468,7 +475,7 @@ class GenomicTokenizer(PreTrainedTokenizer):
 
     def _decode(
         self,
-        token_ids: Union[int, List[int]],
+        token_ids: int | list[int],
         skip_special_tokens: bool = False,
         clean_up_tokenization_spaces: bool = True,
         **kwargs,
@@ -500,7 +507,7 @@ class GenomicTokenizer(PreTrainedTokenizer):
         return text
 
     @classmethod
-    def from_config(cls, config: Dict) -> "GenomicTokenizer":
+    def from_config(cls, config: dict) -> "GenomicTokenizer":
         """Instantiate tokenizer from config dictionary.
 
         Note: Expects keys produced by :meth:`get_config`. Currently only
@@ -518,12 +525,12 @@ class GenomicTokenizer(PreTrainedTokenizer):
 
     def save_pretrained(
         self,
-        save_directory: Union[str, os.PathLike],
-        legacy_format: Optional[bool] = None,
-        filename_prefix: Optional[str] = None,
+        save_directory: str | os.PathLike,
+        legacy_format: bool | None = None,
+        filename_prefix: str | None = None,
         push_to_hub: bool = False,
         **kwargs,
-    ) -> Tuple[str]:  # type: ignore[override]
+    ) -> tuple[str]:  # type: ignore[override]
         """Persist tokenizer configuration to a directory.
 
         Args:
@@ -542,7 +549,7 @@ class GenomicTokenizer(PreTrainedTokenizer):
     @classmethod
     def from_pretrained(
         cls,
-        pretrained_model_name_or_path: Union[str, os.PathLike],
+        pretrained_model_name_or_path: str | os.PathLike,
         *init_inputs,
         **kwargs,
     ) -> "GenomicTokenizer":  # type: ignore[override]
@@ -562,7 +569,7 @@ class GenomicTokenizer(PreTrainedTokenizer):
             cfg = json.load(f)
         return cls.from_config(cfg)
 
-    def set_start_codon(self, start_codons: List[str]):
+    def set_start_codon(self, start_codons: list[str]):
         """Set (override) list of start codon triplets.
 
         Args:
@@ -573,7 +580,7 @@ class GenomicTokenizer(PreTrainedTokenizer):
         for codon in start_codons:
             self._vocab_str_to_int[codon] = 2
 
-    def set_stop_codons(self, stop_codons: List[str]):
+    def set_stop_codons(self, stop_codons: list[str]):
         """Set (override) list of stop codon triplets.
 
         Args:
@@ -584,12 +591,12 @@ class GenomicTokenizer(PreTrainedTokenizer):
         for codon in stop_codons:
             self._vocab_str_to_int[codon] = 1
 
-    def __getstate__(self) -> Dict:
+    def __getstate__(self) -> dict:
         """Support pickling by returning tokenizer state."""
         state = self.__dict__.copy()
         return state
 
-    def __setstate__(self, state: Dict):
+    def __setstate__(self, state: dict):
         """Restore tokenizer from pickled state."""
         self.__dict__.update(state)
 
