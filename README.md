@@ -23,6 +23,7 @@ pip install git+https://github.com/dermatologist/genomic-tokenizer.git
 
 ```python
 from genomic_tokenizer import GenomicTokenizer
+
 # Fasta header if present is ignored.
 fasta = """
 AGGCGAGGCGCGGGCGGAGGCGGTGCGCGGGCGGAGGCGGGGCGCGGAGATGTGGCGGAGGTGGAGGCGG
@@ -30,7 +31,9 @@ AGGCGTAGCCGCCCCTGGGGACGTCATTGGTGGCGGAAGCAATCGCCGGCAACCAGCTGTAAGCGAGGTA
 GGCTCACTCGGGCACGGAGGGTGCGGGTGAGAAAGGGAACGATTTGCTAGGAGTGTATGCGCCCGTGCTA
 """
 model_max_length = 2048
-tokenizer = GenomicTokenizer(model_max_length)  # Use this in your model training pipeline
+tokenizer = GenomicTokenizer(
+    model_max_length
+)  # Use this in your model training pipeline
 tokens = tokenizer(fasta)
 print(tokens)
 ```

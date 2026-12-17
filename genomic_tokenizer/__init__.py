@@ -1,1 +1,3 @@
-from .core import GenomicTokenizer
+from .core import GenomicTokenizer as GenomicTokenizer
+
+__all__ = ["GenomicTokenizer"]
