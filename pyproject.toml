@@ -1,6 +1,6 @@
 [project]
 name = "genomic-tokenizer"
-version = "0.3.0"
+version = "0.4.1"
 description = "Genomic Tokenizer"
 authors = [{ name = "Bell Eapen", email = "github_public@gulfdoctor.net" }]
 readme = "README.md"
