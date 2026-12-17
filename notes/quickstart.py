@@ -46,7 +46,7 @@ tab_model = TabMlp(
 
 model = WideDeep(
     deeptabular=tab_model,
-    deeptext=loader.as_adapter(freeze=True, output_dim=128),
+    deeptext=loader.as_adapter(freeze=True, output_dim=128), # type: ignore
     head_hidden_dims=[64, 32],
     pred_dim=1,
 )
