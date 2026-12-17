@@ -19,17 +19,19 @@ tokenizer, encoder = loader.load()
 preprocessor = GenomicPreprocessor(tokenizer, max_length=2048, overflow="error")
 # Example: Prepare synthetic CDS sequences for demonstration
 # In practice, replace with your actual CDS sequences
+# Note that the number of sequences must match the number of tabular samples. Here we create 3 sequences for demonstration purposes.
 sample_cds_sequences = [
     "ATGGCCATTGTAATGGGCCGCTGAAAGGGTGCCCGATAG",  # Short sequence
     "ATGGCCATTGTAATGGGCCGCTGAAAGGGTGCCCGATAG" * 10,  # Longer sequence
+    "ATGGCCATTGTAATGGGCCGCTGAAAGGGTGCCCGATAG" * 50,  # Longer sequence
 ]
 X_text = preprocessor.transform(sample_cds_sequences)
 
-# 3. Prepare tabular features (must match number of sequences)
+# 3. Prepare tabular features (last values must match number of sequences)
 df = pd.DataFrame(
     {
-        "age": np.random.uniform(20, 80, 2),
-        "variant_score": np.random.uniform(0, 1, 2),
+        "age": np.random.uniform(20, 80, 3),
+        "variant_score": np.random.uniform(0, 1, 3),
     }
 )
 tab_pp = TabPreprocessor(continuous_cols=["age", "variant_score"])
@@ -50,7 +52,7 @@ model = WideDeep(
 )
 
 # 5. Train
-labels = np.random.randint(0, 2, 2)  # Must match number of sequences
+labels = np.random.randint(0, 2, 3)  # Last value must match number of sequences
 trainer = Trainer(model, objective="binary")
 trainer.fit(
     X_tab=X_tab, X_text=X_text, target=labels, n_epochs=10, batch_size=2, workers=0
