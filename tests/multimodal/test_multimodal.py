@@ -1,4 +1,5 @@
 """Focused unit tests; no network access needed."""
+
 from unittest.mock import Mock
 
 import numpy as np
@@ -6,7 +7,9 @@ import pytest
 
 torch = pytest.importorskip("torch")
 from genomic_tokenizer.multimodal import (
-    GTEmbedLoader, GTEmbedWideDeepAdapter, GenomicPreprocessor,
+    GenomicPreprocessor,
+    GTEmbedLoader,
+    GTEmbedWideDeepAdapter,
 )
 
 
@@ -23,8 +26,12 @@ class DummyEncoder(torch.nn.Module):
 
 class FakeTokenizer:
     """Exercise the preprocessor logic without a Hub dependency."""
-    def __call__(self, texts, padding=False, truncation=False,
-                 max_length=None, **kwargs):
+
+    pad_token_id = 4
+
+    def __call__(
+        self, texts, padding=False, truncation=False, max_length=None, **kwargs
+    ):
         results = [[2] + [7] * (len(t) // 3) + [1] for t in texts]
         if truncation:
             results = [x[:max_length] for x in results]
@@ -34,6 +41,16 @@ class FakeTokenizer:
         else:
             masks = [[1] * len(x) for x in results]
         return {"input_ids": results, "attention_mask": masks}
+
+
+class UnpaddedTokenizer(FakeTokenizer):
+    pad_token_id = 4
+    padding_side = "right"
+
+    def __call__(self, texts, truncation=False, max_length=None, **kwargs):
+        return super().__call__(
+            texts, padding=False, truncation=truncation, max_length=max_length
+        )
 
 
 def test_shapes_and_frozen_eval():
@@ -48,6 +65,13 @@ def test_shapes_and_frozen_eval():
     assert not output.requires_grad
 
 
+def test_preprocessor_pads_tokenizers_that_ignore_padding():
+    pp = GenomicPreprocessor(UnpaddedTokenizer(), max_length=16)
+    X = pp.transform(["ATGGCC", "ATG"])
+    assert X.shape == (2, 2, 16)
+    assert X[:, 1, :].sum(axis=1).tolist() == [4, 3]
+
+
 def test_finetuning_gradient():
     pp = GenomicPreprocessor(FakeTokenizer(), max_length=16)
     x = torch.as_tensor(pp.transform(["ATGGCC"])).float()
@@ -60,8 +84,9 @@ def test_overflow_raises_unless_explicit():
     pp = GenomicPreprocessor(FakeTokenizer(), max_length=5)
     with pytest.raises(ValueError, match="exceeds"):
         pp.transform(["ATG" * 10])
-    X = GenomicPreprocessor(FakeTokenizer(), max_length=5,
-                           overflow="truncate").transform(["ATG" * 10])
+    X = GenomicPreprocessor(
+        FakeTokenizer(), max_length=5, overflow="truncate"
+    ).transform(["ATG" * 10])
     assert X.shape == (1, 2, 5)
 
 

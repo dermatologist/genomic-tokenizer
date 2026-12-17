@@ -77,19 +77,63 @@ class GenomicPreprocessor:
             add_special_tokens=True,
             return_attention_mask=True,
         )
-        ids = np.asarray(tokens["input_ids"], dtype=np.int64)
-        mask = np.asarray(tokens["attention_mask"], dtype=np.int64)
-        if ids.ndim != 2 or ids.shape != mask.shape:
+        id_rows = tokens["input_ids"]
+        mask_rows = tokens["attention_mask"]
+        if id_rows and isinstance(id_rows[0], (int, np.integer)):
+            id_rows = [id_rows]
+        if mask_rows and isinstance(mask_rows[0], (int, np.integer)):
+            mask_rows = [mask_rows]
+        if len(id_rows) != len(sequences) or len(mask_rows) != len(sequences):
+            raise ValueError(f"Expected {len(sequences)} sequences from tokenizer")
+
+        pad_id = self.tokenizer.pad_token_id
+        padding_side = getattr(self.tokenizer, "padding_side", "right")
+        normalized_ids = []
+        normalized_masks = []
+        for row_ids, row_mask in zip(id_rows, mask_rows):
+            row_ids = list(row_ids)
+            row_mask = list(row_mask)
+            if len(row_ids) != len(row_mask):
+                raise ValueError(
+                    "Tokenizer returned unaligned input_ids and attention_mask"
+                )
+            if len(row_ids) > target_length:
+                if self.overflow != "truncate":
+                    raise ValueError(
+                        f"Tokenizer returned a sequence longer than target_length {target_length}"
+                    )
+                if getattr(self.tokenizer, "truncation_side", "right") == "left":
+                    row_ids, row_mask = (
+                        row_ids[-target_length:],
+                        row_mask[-target_length:],
+                    )
+                else:
+                    row_ids, row_mask = (
+                        row_ids[:target_length],
+                        row_mask[:target_length],
+                    )
+            pad_count = target_length - len(row_ids)
+            if pad_count:
+                if pad_id is None:
+                    raise ValueError(
+                        "Tokenizer must define pad_token_id to pad sequences"
+                    )
+                pad_ids = [pad_id] * pad_count
+                pad_mask = [0] * pad_count
+                if padding_side == "left":
+                    row_ids = pad_ids + row_ids
+                    row_mask = pad_mask + row_mask
+                else:
+                    row_ids = row_ids + pad_ids
+                    row_mask = row_mask + pad_mask
+            normalized_ids.append(row_ids)
+            normalized_masks.append(row_mask)
+
+        ids = np.asarray(normalized_ids, dtype=np.int64)
+        mask = np.asarray(normalized_masks, dtype=np.int64)
+        if ids.ndim != 2 or ids.shape != mask.shape or ids.shape[1] != target_length:
             raise ValueError(
-                "Tokenizer must return aligned 2-D input_ids and attention_mask"
-            )
-        # Allow tokenizer to return actual length if padding behavior differs
-        # Just ensure batch dimension matches and sequence length <= target_length
-        if ids.shape[0] != len(sequences):
-            raise ValueError(f"Expected {len(sequences)} sequences, got {ids.shape[0]}")
-        if ids.shape[1] > target_length:
-            raise ValueError(
-                f"Sequence length {ids.shape[1]} exceeds target_length {target_length}"
+                "Tokenizer must return aligned input_ids and attention_mask"
             )
         if np.any((mask != 0) & (mask != 1)) or np.any(mask.sum(axis=1) == 0):
             raise ValueError("Invalid or empty attention mask")
