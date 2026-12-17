@@ -129,8 +129,8 @@ class GenomicPreprocessor:
             normalized_ids.append(row_ids)
             normalized_masks.append(row_mask)
 
-        ids = np.asarray(normalized_ids, dtype=np.int64)
-        mask = np.asarray(normalized_masks, dtype=np.int64)
+        ids = np.asarray(normalized_ids, dtype=np.int64).copy()
+        mask = np.asarray(normalized_masks, dtype=np.int64).copy()
         if ids.ndim != 2 or ids.shape != mask.shape or ids.shape[1] != target_length:
             raise ValueError(
                 "Tokenizer must return aligned input_ids and attention_mask"
