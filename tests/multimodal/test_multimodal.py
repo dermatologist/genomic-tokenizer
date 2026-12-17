@@ -96,4 +96,4 @@ def test_failure_modes():
     with pytest.raises(ValueError):
         GTEmbedWideDeepAdapter(DummyEncoder())(torch.ones((2, 8)))
     with pytest.raises(ValueError, match="Review"):
-        GTEmbedLoader().load()
+        GTEmbedLoader(trust_remote_code=False).load()

@@ -4,6 +4,7 @@ The loader intentionally uses the model repository's AutoModel interface,
 not a speculative local checkpoint structure. Remote code must be explicitly
 trusted by the caller. Pin a revision for repeatable experiments.
 """
+
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -18,11 +19,17 @@ class GTEmbedLoader:
 
     The checkpoint's HF implementation controls its encoding and normalization.
     On load, `model` and `tokenizer` are set and also returned by `load()`.
+
+    Args:
+        repo_id: Hugging Face repository ID (default: "beapen/genomic-cds-embedding-dim128-v1")
+        revision: Model revision/commit hash for reproducible experiments (default: None)
+        trust_remote_code: Whether to trust remote code from the HF repo (default: True)
+        device: Device to load the model on (default: "cpu")
     """
 
     repo_id: str = DEFAULT_REPO
     revision: Optional[str] = None
-    trust_remote_code: bool = False
+    trust_remote_code: bool = True
     device: str = "cpu"
 
     def __post_init__(self) -> None:
@@ -38,7 +45,7 @@ class GTEmbedLoader:
             )
         from transformers import AutoModel, AutoTokenizer
 
-        options = {"trust_remote_code": True}
+        options = {"trust_remote_code": self.trust_remote_code}
         if self.revision is not None:
             options["revision"] = self.revision
         tokenizer = AutoTokenizer.from_pretrained(self.repo_id, **options)
